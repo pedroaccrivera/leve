@@ -30,7 +30,7 @@ import { FaviconInspector } from './components/FaviconInspector';
 import { FaviconEditor } from './components/FaviconEditor';
 import { Button } from './components/ui/Button';
 import { STATUS_MARKS } from './components/ui/StatusChip';
-import { formatBytes, formatDuration } from './utils/formatters';
+import { formatBytes, formatDuration, formatSignedBytes } from './utils/formatters';
 import { fixtureName, fixtureState } from './utils/devFixtures';
 import {
   STORAGE_KEYS,
@@ -40,6 +40,7 @@ import {
 } from './utils/presets';
 
 const DEFAULT_IMAGE_CONFIG: ResizeConfig = {
+  mode: 'optimize',
   targetWidth: 1920,
   withoutEnlargement: true,
   compressionLevel: 'balanced',
@@ -95,6 +96,10 @@ const extOf = (name: string) => {
 
 const imageTargetExt = (name: string, format: OutputFormat) =>
   format === 'original' ? extOf(name) : format === 'jpeg' ? 'jpg' : format;
+
+/** Human label for an output format: `jpeg` is shown as `JPG`, never `JPEG`. */
+const imageFormatLabel = (format: OutputFormat) =>
+  format === 'original' ? 'Original' : format === 'jpeg' ? 'JPG' : format.toUpperCase();
 
 const videoTargetExt = (name: string, format: VideoOutputFormat) => {
   if (format === 'webm') return 'webm';
@@ -200,7 +205,34 @@ export const App: React.FC = () => {
 
   /* ----------------------------------------------------------- image flow */
   const patchConfig = useCallback((patch: Partial<ResizeConfig>) => {
-    setConfig((prev) => ({ ...prev, ...patch }));
+    setConfig((prev) => {
+      const next = { ...prev, ...patch };
+      const enteringConvert = patch.mode === 'convert' && prev.mode !== 'convert';
+      const leavingConvert = patch.mode === 'optimize' && prev.mode === 'convert';
+
+      // Convert has its own naming defaults; only seed them while the
+      // optimize defaults are still untouched, so a manual choice survives.
+      if (enteringConvert) {
+        if (prev.destinationMode === 'subfolder' && prev.subfolderName === 'resized') {
+          next.destinationMode = 'suffix';
+          next.suffix = '-converted';
+        } else if (prev.destinationMode === 'suffix' && prev.suffix === '-resized') {
+          next.suffix = '-converted';
+        }
+        // "Original" is not a conversion target.
+        if (prev.outputFormat === 'original') next.outputFormat = 'jpeg';
+      }
+
+      if (leavingConvert) {
+        if (prev.destinationMode === 'suffix' && prev.suffix === '-converted') {
+          next.destinationMode = 'subfolder';
+          next.subfolderName = 'resized';
+          next.suffix = '-resized';
+        }
+      }
+
+      return next;
+    });
   }, []);
 
   const selectWidthPreset = useCallback(
@@ -269,7 +301,7 @@ export const App: React.FC = () => {
       const item = items[index];
       originalBytes += item.size || 0;
       setActiveIndex(index);
-      setActiveStage('Resizing & compressing…');
+      setActiveStage(config.mode === 'convert' ? 'Converting…' : 'Resizing & compressing…');
       setProgress({ current: index + 1, total: items.length });
       setItems((prev) => prev.map((entry, i) => (i === index ? { ...entry, status: 'processing' } : entry)));
 
@@ -326,6 +358,8 @@ export const App: React.FC = () => {
       percentageSaved: originalBytes > 0 ? Math.round((totalSaved / originalBytes) * 100) : 0,
       durationMs: Date.now() - started,
       mediaLabel: 'Images',
+      conversionMode: config.mode === 'convert',
+      sizeDeltaBytes: newBytes - originalBytes,
     });
     setReportOpen(true);
   };
@@ -599,15 +633,38 @@ export const App: React.FC = () => {
   /* --------------------------------------------------------- image screen */
   const imageQueueBytes = items.reduce((sum, item) => sum + (item.size || 0), 0);
   const imageTotal = formatBytes(imageQueueBytes);
+  const imageConversionMode = config.mode === 'convert';
+
+  /** Mirrors determineOutputPath for the queue preview. */
+  const imagePreviewPath = (name: string) => {
+    const base = name.replace(/\.[^.]+$/, '');
+    const ext = imageTargetExt(name, config.outputFormat);
+    const tail = ext ? `.${ext}` : '';
+    if (config.destinationMode === 'subfolder') return `${config.subfolderName}/${base}${tail}`;
+    if (config.destinationMode === 'suffix') return `${base}${config.suffix}${tail}`;
+    return `${base}${tail}`;
+  };
 
   const imageReportRows: ReportRow[] = items.map((item) => {
     if (item.status === 'done') {
+      const newSize = item.newSize ?? item.size;
+      const delta = newSize - item.size;
+      const percent = item.size > 0 ? Math.round((delta / item.size) * 100) : 0;
       return {
         tone: 'success',
         mark: STATUS_MARKS.done,
-        label: 'Done',
+        label: imageConversionMode ? 'Converted' : 'Done',
         name: item.name,
-        lines: [item.outputPath ? `Saved as ${item.outputPath.split('/').slice(-2).join('/')}` : 'Saved'],
+        lines: [
+          item.outputPath ? `Saved as ${item.outputPath.split('/').slice(-2).join('/')}` : 'Saved',
+          ...(imageConversionMode
+            ? [
+                `${formatBytes(item.size)} → ${formatBytes(newSize)} · ${formatSignedBytes(delta)}${
+                  percent ? ` (${percent > 0 ? '+' : ''}${percent}%)` : ''
+                }`,
+              ]
+            : []),
+        ],
       };
     }
     if (item.status === 'skipped') {
@@ -640,10 +697,12 @@ export const App: React.FC = () => {
   const imageIntro = () => {
     if (summary && reportOpen) {
       return {
-        label: 'IMAGES / BATCH REPORT',
-        title: 'Finished.\nNothing overwritten.',
+        label: imageConversionMode ? 'IMAGES / CONVERSION REPORT' : 'IMAGES / BATCH REPORT',
+        title: imageConversionMode ? 'Finished.\nFormats converted.' : 'Finished.\nNothing overwritten.',
         subtitle: [
-          countLabel(summary.processedCount, 'saved', 'saved'),
+          imageConversionMode
+            ? countLabel(summary.processedCount, 'converted', 'converted')
+            : countLabel(summary.processedCount, 'saved', 'saved'),
           summary.skippedCount ? `${summary.skippedCount} skipped` : null,
           summary.failedCount ? `${summary.failedCount} ${summary.failedCount === 1 ? 'needs' : 'need'} attention` : null,
         ]
@@ -654,20 +713,24 @@ export const App: React.FC = () => {
     if (isProcessing) {
       return {
         label: 'IMAGES / LOCAL PROCESSING',
-        title: 'Resizing.\nNot uploading.',
+        title: imageConversionMode ? 'Converting.\nNot uploading.' : 'Resizing.\nNot uploading.',
         subtitle: 'One file at a time. No source is overwritten.',
       };
     }
     if (!items.length) {
       return {
         label: 'IMAGES / LOCAL WORKBENCH',
-        title: 'Less weight.\nSame image.',
-        subtitle: 'Resize and compress in batches. Keep the originals.',
+        title: imageConversionMode ? 'Same pixels.\nNew container.' : 'Less weight.\nSame image.',
+        subtitle: imageConversionMode
+          ? 'Convert formats in batches. Keep the originals.'
+          : 'Resize and compress in batches. Keep the originals.',
       };
     }
     return {
       label: `IMAGES / ${String(items.length).padStart(2, '0')} FILES / ${imageTotal}`,
-      title: `${items.length} ${items.length === 1 ? 'image' : 'images'}.\nOne lighter batch.`,
+      title: imageConversionMode
+        ? `${items.length} ${items.length === 1 ? 'image' : 'images'}.\nNew formats.`
+        : `${items.length} ${items.length === 1 ? 'image' : 'images'}.\nOne lighter batch.`,
       subtitle: 'Set the recipe once. Apply it to the whole queue.',
     };
   };
@@ -680,19 +743,31 @@ export const App: React.FC = () => {
     if (summary && reportOpen) {
       return (
         <BatchReport
-          introLabel="IMAGES / BATCH REPORT"
-          title={'Finished.\nNothing overwritten.'}
+          introLabel={imageConversionMode ? 'IMAGES / CONVERSION REPORT' : 'IMAGES / BATCH REPORT'}
+          title={imageConversionMode ? 'Finished.\nFormats converted.' : 'Finished.\nNothing overwritten.'}
           subtitle={imageIntro().subtitle}
           receiptVariant="panel"
-          receipt={[
-            { label: 'Files saved', value: `${summary.processedCount} / ${summary.totalImages}` },
-            {
-              label: 'Space saved',
-              value: summary.totalSavedBytes > 0 ? formatBytes(summary.totalSavedBytes) : '—',
-            },
-            { label: 'Elapsed time', value: summary.durationMs > 0 ? formatDuration(summary.durationMs / 1000) : '—' },
-          ]}
-          note="Only successful outputs are saved. Skipped and failed keep their originals."
+          receipt={
+            imageConversionMode
+              ? [
+                  { label: 'Files converted', value: `${summary.processedCount} / ${summary.totalImages}` },
+                  { label: 'Size change', value: formatSignedBytes(summary.sizeDeltaBytes ?? 0) },
+                  { label: 'Elapsed time', value: summary.durationMs > 0 ? formatDuration(summary.durationMs / 1000) : '—' },
+                ]
+              : [
+                  { label: 'Files saved', value: `${summary.processedCount} / ${summary.totalImages}` },
+                  {
+                    label: 'Space saved',
+                    value: summary.totalSavedBytes > 0 ? formatBytes(summary.totalSavedBytes) : '—',
+                  },
+                  { label: 'Elapsed time', value: summary.durationMs > 0 ? formatDuration(summary.durationMs / 1000) : '—' },
+                ]
+          }
+          note={
+            imageConversionMode
+              ? 'Conversion keeps dimensions and detail. Sizes can grow. Originals stay in place.'
+              : 'Only successful outputs are saved. Skipped and failed keep their originals.'
+          }
           rows={imageReportRows}
         />
       );
@@ -712,7 +787,7 @@ export const App: React.FC = () => {
               stage={activeStage}
               stages={[
                 { label: '01 / Prepare', state: 'done' },
-                { label: '02 / Resize & compress', state: 'current' },
+                { label: imageConversionMode ? '02 / Convert & save' : '02 / Resize & compress', state: 'current' },
                 { label: '03 / Save', state: 'todo' },
               ]}
             />
@@ -726,7 +801,11 @@ export const App: React.FC = () => {
                       ? item.outputPath.split('/').slice(-2).join('/')
                       : `${item.originalWidth ?? '—'} × ${item.originalHeight ?? '—'} px · ${formatBytes(item.size)}`
                   }
-                  status={{ tone: 'success', mark: STATUS_MARKS.saved, label: 'Saved' }}
+                  status={{
+                    tone: 'success',
+                    mark: STATUS_MARKS.saved,
+                    label: imageConversionMode ? 'Converted' : 'Saved',
+                  }}
                 />
               ))}
               {waitingImages.map((item) => (
@@ -741,8 +820,16 @@ export const App: React.FC = () => {
             </QueueList>
             <OutputBlock
               label="Your output / recipe locked"
-              summary={`${config.outputFormat === 'original' ? 'Original format' : config.outputFormat.toUpperCase()} · ${config.targetWidth === 0 ? 'Original dimensions' : `${config.targetWidth} px maximum`} · ${config.compressionLevel === 'aggressive' ? 'Smallest' : config.compressionLevel === 'light' ? 'Light' : config.compressionLevel === 'lossless' ? 'Lossless' : 'Balanced'}`}
-              note={`New copies in ${config.destinationMode === 'subfolder' ? config.subfolderName : config.destinationMode === 'suffix' ? 'the source folder' : 'your chosen folder'} next to each source.`}
+              summary={
+                imageConversionMode
+                  ? `${imageFormatLabel(config.outputFormat)} · Original dimensions · High fidelity`
+                  : `${config.outputFormat === 'original' ? 'Original format' : imageFormatLabel(config.outputFormat)} · ${config.targetWidth === 0 ? 'Original dimensions' : `${config.targetWidth} px maximum`} · ${config.compressionLevel === 'aggressive' ? 'Smallest' : config.compressionLevel === 'light' ? 'Light' : config.compressionLevel === 'lossless' ? 'Lossless' : 'Balanced'}`
+              }
+              note={
+                imageConversionMode
+                  ? `Converted copies in ${config.destinationMode === 'subfolder' ? config.subfolderName : config.destinationMode === 'suffix' ? 'the source folder' : 'your chosen folder'} next to each source. Originals stay untouched.`
+                  : `New copies in ${config.destinationMode === 'subfolder' ? config.subfolderName : config.destinationMode === 'suffix' ? 'the source folder' : 'your chosen folder'} next to each source.`
+              }
             />
           </>
         ) : !items.length ? (
@@ -757,7 +844,9 @@ export const App: React.FC = () => {
             <Principles
               items={[
                 'All on your machine. No upload step.',
-                'Smaller sources stay sharp. Never enlarged.',
+                imageConversionMode
+                  ? 'Dimensions and detail stay intact. Sizes can grow.'
+                  : 'Smaller sources stay sharp. Never enlarged.',
                 'New files only. Never overwrite an original.',
               ]}
             />
@@ -779,13 +868,17 @@ export const App: React.FC = () => {
                   note={
                     item.status === 'done'
                       ? item.outputPath
-                        ? `Saved as ${item.outputPath.split('/').slice(-2).join('/')}`
+                        ? `${imageConversionMode ? 'Converted as' : 'Saved as'} ${item.outputPath.split('/').slice(-2).join('/')}`
                         : undefined
-                      : `→ ${item.name.replace(/\.[^.]+$/, '')}.${imageTargetExt(item.name, config.outputFormat)}`
+                      : `→ ${imagePreviewPath(item.name)}`
                   }
                   status={
                     item.status === 'done'
-                      ? { tone: 'success', mark: STATUS_MARKS.saved, label: 'Saved' }
+                      ? {
+                          tone: 'success',
+                          mark: STATUS_MARKS.saved,
+                          label: imageConversionMode ? 'Converted' : 'Saved',
+                        }
                       : item.status === 'skipped'
                         ? { tone: 'warning', mark: STATUS_MARKS.skipped, label: 'Skipped' }
                         : item.status === 'error'
@@ -1307,7 +1400,8 @@ export const App: React.FC = () => {
           {items.length ? (
             <>
               <span>
-                Resize {items.length} {items.length === 1 ? 'image' : 'images'}
+                {imageConversionMode ? 'Convert' : 'Resize'} {items.length}{' '}
+                {items.length === 1 ? 'image' : 'images'}
               </span>
               <ArrowRight className="h-4 w-4" strokeWidth={2} />
             </>
@@ -1320,6 +1414,53 @@ export const App: React.FC = () => {
   };
 
   /* ----------------------------------------------------------- inspector */
+  /** Image recipe as a read-only record, mode-aware (optimize vs convert). */
+  const imageRecipeRows = () => {
+    const destination =
+      config.destinationMode === 'subfolder'
+        ? `Subfolder · ${config.subfolderName}`
+        : config.destinationMode === 'suffix'
+          ? `Suffix · ${config.suffix}`
+          : `Custom folder · ${config.customFolderPath || '—'}`;
+    const metadata = config.stripMetadata ? 'EXIF, camera details and GPS removed' : 'Kept';
+
+    if (config.mode === 'convert') {
+      return [
+        { label: 'Mode', value: 'Convert only' },
+        { label: 'Convert to', value: imageFormatLabel(config.outputFormat) },
+        { label: 'Size', value: 'Original dimensions' },
+        {
+          label: 'Transparency',
+          value: config.outputFormat === 'jpeg' ? 'Flattened onto white' : 'Preserved',
+        },
+        { label: 'Metadata', value: metadata },
+        { label: 'Destination', value: destination },
+      ];
+    }
+
+    return [
+      { label: 'Output width', value: config.targetWidth === 0 ? 'Original' : `${config.targetWidth} px` },
+      { label: 'Smaller sources', value: 'Kept at their original size' },
+      {
+        label: 'Compression',
+        value:
+          config.compressionLevel === 'aggressive'
+            ? 'Smallest'
+            : config.compressionLevel === 'light'
+              ? 'Light'
+              : config.compressionLevel === 'lossless'
+                ? 'Lossless'
+                : 'Balanced',
+      },
+      {
+        label: 'Output format',
+        value: imageFormatLabel(config.outputFormat),
+      },
+      { label: 'Metadata', value: metadata },
+      { label: 'Destination', value: destination },
+    ];
+  };
+
   const inspector = () => {
     if (anyProcessing) {
       const label = isVideoTab ? 'Video' : isFaviconTab ? 'Favicon' : 'Image';
@@ -1370,30 +1511,7 @@ export const App: React.FC = () => {
               },
               { label: 'Destination', value: `Subfolder · ${videoConfig.subfolderName}/` },
             ]
-          : [
-              { label: 'Output width', value: config.targetWidth === 0 ? 'Original' : `${config.targetWidth} px` },
-              { label: 'Smaller sources', value: 'Kept at their original size' },
-              {
-                label: 'Compression',
-                value:
-                  config.compressionLevel === 'aggressive'
-                    ? 'Smallest'
-                    : config.compressionLevel === 'light'
-                      ? 'Light'
-                      : config.compressionLevel === 'lossless'
-                        ? 'Lossless'
-                        : 'Balanced',
-              },
-              {
-                label: 'Output format',
-                value: config.outputFormat === 'original' ? 'Original' : config.outputFormat.toUpperCase(),
-              },
-              { label: 'Metadata', value: config.stripMetadata ? 'EXIF, camera details and GPS removed' : 'Kept' },
-              {
-                label: 'Destination',
-                value: `Subfolder · ${config.destinationMode === 'subfolder' ? config.subfolderName : config.suffix}`,
-              },
-            ];
+          : imageRecipeRows();
 
       return (
         <RecipeUsed
@@ -1454,17 +1572,7 @@ export const App: React.FC = () => {
       }
       return (
         <RecipeUsed
-          rows={[
-            { label: 'Output width', value: config.targetWidth === 0 ? 'Original' : `${config.targetWidth} px` },
-            { label: 'Smaller sources', value: 'Kept at their original size' },
-            {
-              label: 'Compression',
-              value: config.compressionLevel === 'aggressive' ? 'Smallest' : config.compressionLevel === 'light' ? 'Light' : config.compressionLevel === 'lossless' ? 'Lossless' : 'Balanced',
-            },
-            { label: 'Output format', value: config.outputFormat === 'original' ? 'Original' : config.outputFormat.toUpperCase() },
-            { label: 'Metadata', value: config.stripMetadata ? 'EXIF, camera details and GPS removed' : 'Kept' },
-            { label: 'Destination', value: `Subfolder · ${config.destinationMode === 'subfolder' ? config.subfolderName : config.suffix}` },
-          ]}
+          rows={imageRecipeRows()}
           callout="Originals stay untouched."
           calloutBody="The recipe is a record of this run. Start a new batch to change the settings."
         />

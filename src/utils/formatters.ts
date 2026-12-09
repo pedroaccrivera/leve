@@ -7,6 +7,12 @@ export function formatBytes(bytes: number, decimals = 1): string {
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
 }
 
+/** Signed size change for conversion batches: `+1.2 MB`, `−320 KB`, `0 B`. */
+export function formatSignedBytes(bytes: number): string {
+  if (!bytes) return '0 B';
+  return `${bytes > 0 ? '+' : '−'}${formatBytes(Math.abs(bytes))}`;
+}
+
 export function formatDimensions(width?: number, height?: number): string {
   if (!width && !height) return '';
   if (width && !height) return `${width}px (w)`;

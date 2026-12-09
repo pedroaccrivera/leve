@@ -43,6 +43,8 @@ export function determineOutputPath(
     targetExt = '.png';
   } else if (config.outputFormat === 'webp') {
     targetExt = '.webp';
+  } else if (config.outputFormat === 'avif') {
+    targetExt = '.avif';
   }
 
   if (config.destinationMode === 'custom_folder' && config.customFolderPath) {
@@ -64,6 +66,7 @@ export async function processSingleImage(
   config: ResizeConfig
 ): Promise<ProcessResult> {
   try {
+    const convert = config.mode === 'convert';
     const outputPath = determineOutputPath(item.path, config);
     const outputDir = path.dirname(outputPath);
 
@@ -77,8 +80,9 @@ export async function processSingleImage(
       pipeline = pipeline.withMetadata();
     }
 
-    // Proportional resize by Target Width
-    if (config.targetWidth && config.targetWidth > 0) {
+    // Proportional resize by Target Width. Convert mode never resizes: the
+    // point is changing the container, not the dimensions.
+    if (!convert && config.targetWidth && config.targetWidth > 0) {
       pipeline = pipeline.resize({
         width: Math.round(config.targetWidth),
         withoutEnlargement: config.withoutEnlargement,
@@ -91,14 +95,55 @@ export async function processSingleImage(
     const originalExt = parsed.ext.toLowerCase();
     let format = config.outputFormat;
     if (format === 'original') {
+      if (convert) {
+        return {
+          id: item.id,
+          success: false,
+          error: 'Choose a target format to convert this image.',
+        };
+      }
       if (['.jpg', '.jpeg'].includes(originalExt)) format = 'jpeg';
       else if (originalExt === '.png') format = 'png';
       else if (originalExt === '.webp') format = 'webp';
+      else if (originalExt === '.avif') format = 'avif';
       else format = 'jpeg'; // fallback default
     }
 
-    // Apply compression settings
-    if (format === 'jpeg') {
+    if (convert) {
+      // High fidelity: conversion must not compound loss with a preset.
+      // JPEG has no alpha channel, so transparency is flattened onto white
+      // explicitly (libvips would otherwise drop it onto black).
+      if (format === 'jpeg') {
+        const meta = await sharp(item.path).metadata().catch(() => ({ hasAlpha: false }));
+        if (meta.hasAlpha) {
+          pipeline = pipeline.flatten({ background: '#FFFFFF' });
+        }
+        pipeline = pipeline.jpeg({
+          quality: 95,
+          mozjpeg: true,
+          progressive: true,
+          chromaSubsampling: '4:4:4',
+        });
+      } else if (format === 'webp') {
+        pipeline = pipeline.webp({
+          quality: 95,
+          effort: 6,
+          smartSubsample: true,
+        });
+      } else if (format === 'png') {
+        pipeline = pipeline.png({
+          compressionLevel: 9,
+          palette: false,
+          progressive: true,
+        });
+      } else if (format === 'avif') {
+        pipeline = pipeline.avif({
+          quality: 80,
+          effort: 4,
+          chromaSubsampling: '4:4:4',
+        });
+      }
+    } else if (format === 'jpeg') {
       let quality = 80;
       if (config.compressionLevel === 'light') quality = 90;
       else if (config.compressionLevel === 'aggressive') quality = 65;
@@ -140,6 +185,21 @@ export async function processSingleImage(
         palette,
         progressive: true,
       });
+    } else if (format === 'avif') {
+      let quality = 55;
+      let lossless = false;
+      if (config.compressionLevel === 'light') quality = 65;
+      else if (config.compressionLevel === 'aggressive') quality = 40;
+      else if (config.compressionLevel === 'lossless') {
+        lossless = true;
+        quality = 100;
+      }
+
+      pipeline = pipeline.avif({
+        quality,
+        lossless,
+        effort: 4,
+      });
     }
 
     // Save to disk
@@ -148,10 +208,11 @@ export async function processSingleImage(
     // Retrieve stats of newly generated file
     const newStats = await fs.stat(outputPath);
 
-    // Refuse to "compress" into a larger file: the source is already better
-    // optimized than anything this config can produce. Discard the output
-    // and let the UI suggest a format change or keeping the original.
-    if (item.size > 0 && newStats.size >= item.size) {
+    // Optimize mode refuses to "compress" into a larger file: the source is
+    // already better optimized than anything this preset can produce. Convert
+    // mode deliberately skips this guard — growth is the expected outcome of
+    // changing containers while keeping fidelity.
+    if (!convert && item.size > 0 && newStats.size >= item.size) {
       await fs.unlink(outputPath).catch(() => undefined);
       return {
         id: item.id,

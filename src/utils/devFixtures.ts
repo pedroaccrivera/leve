@@ -209,6 +209,39 @@ export function fixtureState(name: string): FixtureState | null {
         isProcessingVideo: true,
         videoProgress: { current: 1, total: 2 },
       };
+    case 'videos-poster':
+      return {
+        videoItems: VIDEO_FILES.map(([file, w, h, size], index) => video(index + 1, file, w, h, size)),
+        videoConfig: { savePosterFrame: true },
+      };
+    case 'videos-poster-report':
+      return {
+        videoItems: [
+          {
+            ...video(1, 'video-01.mp4', 1920, 1080, 48 * 1024 * 1024, 'done'),
+            outputPath: '/Users/you/Movies/compressed/video-01.mp4',
+            newSize: 18 * 1024 * 1024,
+            thumbnailPath: '/Users/you/Movies/compressed/video-01-thumb.webp',
+            thumbnailFormat: 'webp',
+            thumbnailBytes: 86 * 1024,
+          },
+          {
+            ...video(2, 'video-02.mov', 3840, 2160, 220 * 1024 * 1024, 'done'),
+            outputPath: '/Users/you/Movies/compressed/video-02.mp4',
+            newSize: 92 * 1024 * 1024,
+            thumbnailError: 'Poster extraction failed',
+          },
+        ],
+        videoConfig: { savePosterFrame: true },
+        videoSummary: {
+          ...reportSummary('Videos'),
+          totalImages: 2,
+          processedCount: 2,
+          failedCount: 0,
+          skippedCount: 0,
+        },
+        reportOpen: true,
+      };
     case 'videos-report':
       return {
         videoItems: [

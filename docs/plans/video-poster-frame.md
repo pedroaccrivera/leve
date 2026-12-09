@@ -1,7 +1,7 @@
 # Plano — Primeiro frame do vídeo como thumbnail (opt-in)
 
-> **Status:** aguardando aprovação. Nenhum código de feature foi escrito.
-> Branch prevista: `feat/video-poster-frame` (criada só depois do "ok").
+> **Status:** aprovado (com o ajuste de tamanho do usuário) e implementado na branch
+> `feat/video-poster-frame` — ver [docs/branches/feat-video-poster-frame.md](../branches/feat-video-poster-frame.md).
 
 ## 1. Pedido
 
@@ -106,7 +106,7 @@ absorvido no fim de cada item, sem tocar na barra de progresso do encode.
 
 - Seção: **04 · Poster frame**
 - Checkbox: `Save the first frame as a thumbnail`
-- Description: `Writes name-thumb.webp next to each video — WebP, AVIF or JPEG, whichever measures smallest.`
+- Description: `Writes name-thumb.{webp|avif|jpg} next to each video — whichever format measures smallest.`
 - Locked/recipe: `Poster frame` → `First frame · smallest of WebP / AVIF / JPEG`
 - Relatório (linha do arquivo): `Poster: hero-video-final_1080p-thumb.webp · 84 KB`
 - Nota do resumo: `Poster frames are not counted in the compression savings.`

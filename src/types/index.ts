@@ -1,6 +1,6 @@
 export type CompressionLevel = 'light' | 'balanced' | 'aggressive' | 'lossless';
 
-export type OutputFormat = 'original' | 'jpeg' | 'png' | 'webp';
+export type OutputFormat = 'original' | 'jpeg' | 'png' | 'webp' | 'avif';
 
 export type MediaTab = 'images' | 'videos' | 'favicon';
 
@@ -30,6 +30,11 @@ export interface ImageItem {
 }
 
 export interface ResizeConfig {
+  /**
+   * `optimize` (default) resizes and compresses; `convert` only changes the
+   * container and keeps dimensions/detail, even when the output grows.
+   */
+  mode?: 'optimize' | 'convert';
   targetWidth: number;
   withoutEnlargement: boolean;
   compressionLevel: CompressionLevel;
@@ -66,6 +71,10 @@ export interface BatchSummary {
   durationMs: number;
   /** Label for the processed media, e.g. 'Images' or 'Videos'. Defaults to 'Images'. */
   mediaLabel?: string;
+  /** Set for conversion-only batches: growth is expected and shown signed. */
+  conversionMode?: boolean;
+  /** newTotalBytes - originalTotalBytes; may be positive in conversion mode. */
+  sizeDeltaBytes?: number;
   /** Rendering mode for the summary modal. Defaults to 'media'. */
   mode?: 'media' | 'favicon';
   /** Sizes packed into the generated favicon (favicon mode only). */

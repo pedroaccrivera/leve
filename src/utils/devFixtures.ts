@@ -196,6 +196,59 @@ export function fixtureState(name: string): FixtureState | null {
         reportOpen: true,
         config: { outputFormat: 'webp' },
       };
+    case 'images-convert':
+      return {
+        items: IMAGE_FILES.map(([file, w, h, size], index) => image(index + 1, file, w, h, size)),
+        config: {
+          mode: 'convert',
+          outputFormat: 'jpeg',
+          destinationMode: 'suffix',
+          suffix: '-converted',
+        },
+      };
+    case 'images-convert-report':
+      return {
+        items: [
+          {
+            // Grew: WebP has no lossless JPEG equivalent, so conversion costs bytes.
+            ...image(1, 'photo-01.webp', 3000, 2000, 1.2 * 1024 * 1024, 'done'),
+            outputPath: '/Users/you/Pictures/photo-01-converted.jpg',
+            newSize: 1.4 * 1024 * 1024,
+          },
+          {
+            // Shrank: a heavy PNG screenshot to JPG.
+            ...image(2, 'screenshot.png', 1200, 1200, 3.6 * 1024 * 1024, 'done'),
+            outputPath: '/Users/you/Pictures/screenshot-converted.jpg',
+            newSize: 420 * 1024,
+          },
+          {
+            // Transparent source flattened onto white for JPG.
+            ...image(3, 'sticker.png', 900, 900, 780 * 1024, 'done'),
+            outputPath: '/Users/you/Pictures/sticker-converted.jpg',
+            newSize: 640 * 1024,
+          },
+        ],
+        summary: {
+          ...reportSummary('Images'),
+          totalImages: 3,
+          processedCount: 3,
+          failedCount: 0,
+          skippedCount: 0,
+          originalTotalBytes: 5.6 * 1024 * 1024,
+          newTotalBytes: 2.4 * 1024 * 1024,
+          totalSavedBytes: 3.2 * 1024 * 1024,
+          percentageSaved: 57,
+          conversionMode: true,
+          sizeDeltaBytes: 2.4 * 1024 * 1024 - 5.6 * 1024 * 1024,
+        },
+        reportOpen: true,
+        config: {
+          mode: 'convert',
+          outputFormat: 'jpeg',
+          destinationMode: 'suffix',
+          suffix: '-converted',
+        },
+      };
     case 'videos-ready':
       return {
         videoItems: VIDEO_FILES.map(([file, w, h, size], index) => video(index + 1, file, w, h, size)),

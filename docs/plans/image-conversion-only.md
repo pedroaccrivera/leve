@@ -1,7 +1,8 @@
 # Plano — Conversão pura de imagens (modo Convert na aba Images)
 
-> **Status:** aguardando aprovação. Nenhum código de feature foi escrito.
-> Branch prevista: `feat/image-conversion-only` (criada só depois do "ok").
+> **Status:** aprovado ("como está") e implementado na branch
+> `feat/image-conversion-only` — ver
+> [docs/branches/feat-image-conversion-only.md](../branches/feat-image-conversion-only.md).
 
 ## 1. Pedido
 

@@ -35,6 +35,9 @@ This document tracks the current architecture, implemented modules, execution fl
   - *Custom*: Manual quality slider (1 to 100).
 - [x] **Multi-Format Support**: JPG, PNG, WebP, AVIF, TIFF, GIF, SVG.
 - [x] **Format Conversion**: Keep original format or batch-convert to JPG, PNG, WebP, or AVIF.
+- [x] **Convert-only mode**: an `Optimize | Convert` selector in the Images recipe. Convert keeps the
+  source dimensions and detail, skips the oversized-output guard (files may grow) and reports a
+  signed size change; JPG flattens transparency onto white.
 - [x] **Privacy & Metadata**: Selective or full removal of EXIF data, camera model, and GPS location via `stripMetadata` flag.
 - [x] **Output Destination Strategies**:
   - Dedicated subfolder (e.g., `resized/` inside each source image's directory).
@@ -153,3 +156,4 @@ Each feature, fix, or refactor branch has a dedicated documentation file in the 
 | `feat/original-width` | Feature — Largura "Original" (manter dimensões, no lugar do 3840) | Merged | [docs/branches/feat-original-width.md](docs/branches/feat-original-width.md) |
 | `chore/release-1.7.2` | Chore — Release 1.7.2 (Original width + preview fix) | Merged | [docs/branches/chore-release-1.7.2.md](docs/branches/chore-release-1.7.2.md) |
 | `feat/video-poster-frame` | Feature — Primeiro frame do vídeo como thumbnail (opt-in, formato medido) | Merged | [docs/branches/feat-video-poster-frame.md](docs/branches/feat-video-poster-frame.md) |
+| `feat/image-conversion-only` | Feature — Conversão pura de imagens (modo Convert, AVIF como saída) | In Progress | [docs/branches/feat-image-conversion-only.md](docs/branches/feat-image-conversion-only.md) |

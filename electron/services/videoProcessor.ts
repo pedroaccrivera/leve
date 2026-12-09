@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import ffmpegStatic from 'ffmpeg-static';
 import { path as ffprobePath } from 'ffprobe-static';
+import sharp from 'sharp';
 import type { VideoItem, VideoConfig, VideoProcessResult } from '../../src/types';
 
 export const SUPPORTED_VIDEO_EXTENSIONS = new Set([
@@ -213,7 +214,8 @@ export async function processSingleVideo(
         skipped: true,
       };
     }
-    return {
+
+    const result: VideoProcessResult = {
       id: item.id,
       success: true,
       outputPath,
@@ -222,6 +224,21 @@ export async function processSingleVideo(
       newHeight: newMeta.height,
       durationSec: newMeta.durationSec,
     };
+
+    // Opt-in poster: the video is already saved, so a poster failure is
+    // reported next to the file and never turns the job into a failure.
+    if (config.savePosterFrame) {
+      try {
+        const poster = await writePosterFrame(outputPath);
+        result.thumbnailPath = poster.path;
+        result.thumbnailFormat = poster.format;
+        result.thumbnailBytes = poster.bytes;
+      } catch (err: any) {
+        result.thumbnailError = err?.message || 'Poster frame failed';
+      }
+    }
+
+    return result;
   } catch (err: any) {
     return {
       id: item.id,
@@ -229,6 +246,104 @@ export async function processSingleVideo(
       error: err?.message || 'Error reading output video',
     };
   }
+}
+
+/* ---------------------------------------------------------------------------
+ * Poster frame (feat/video-poster-frame)
+ *
+ * Opt-in sibling image with the first frame of the *generated* video. The
+ * frame is decoded once by ffmpeg and encoded by Sharp in three web formats;
+ * the smallest measured file wins, so the recipe never has to guess.
+ * ------------------------------------------------------------------------ */
+
+export type PosterFormat = 'webp' | 'avif' | 'jpg';
+
+export interface PosterFrameResult {
+  path: string;
+  format: PosterFormat;
+  bytes: number;
+}
+
+/** Every extension a previous run may have left beside this video. */
+const POSTER_STALE_EXTENSIONS = ['webp', 'avif', 'jpg', 'jpeg', 'png'] as const;
+
+/**
+ * First frame of `videoPath` as a lossless PNG buffer. No `-ss`: the request is
+ * the literal first frame. ffmpeg's autorotate is on by default, so vertical
+ * sources come out upright.
+ */
+function extractFirstFramePng(videoPath: string): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(getFfmpegPath(), [
+      '-v', 'error',
+      '-i', videoPath,
+      '-frames:v', '1',
+      '-an',
+      '-f', 'image2pipe',
+      '-c:v', 'png',
+      '-',
+    ]);
+    const chunks: Buffer[] = [];
+    let stderr = '';
+    child.stdout.on('data', (d: Buffer) => { chunks.push(d); });
+    child.stderr.on('data', (d) => { stderr += String(d); });
+    child.on('error', (err) => {
+      reject(new Error(`ffmpeg failed to start: ${err.message}`));
+    });
+    child.on('close', (code) => {
+      if (code === 0 && chunks.length > 0) {
+        resolve(Buffer.concat(chunks));
+      } else {
+        const detail = stderr.trim().split('\n').slice(-3).join(' ').slice(0, 300);
+        reject(new Error(detail || `poster extraction exited with code ${code}`));
+      }
+    });
+  });
+}
+
+/**
+ * Writes `{generated-name}-thumb.{webp|avif|jpg}` next to `videoOutputPath`.
+ *
+ * The frame already has the final video width (the encoder's
+ * `scale=min(iw,MAX):-2` guarantees ≤ maxWidth and even dimensions), so there
+ * is no extra resize: the poster matches the video pixel for pixel.
+ */
+export async function writePosterFrame(videoOutputPath: string): Promise<PosterFrameResult> {
+  const frame = await extractFirstFramePng(videoOutputPath);
+  const image = sharp(frame, { failOnError: false });
+
+  const [webp, avif, jpg] = await Promise.all([
+    image.clone().webp({ quality: 82, effort: 4 }).toBuffer(),
+    image.clone().avif({ quality: 50, effort: 4 }).toBuffer(),
+    image.clone().jpeg({ quality: 82, mozjpeg: true, progressive: true }).toBuffer(),
+  ]);
+
+  // Candidate order is also the tie-break: on equal bytes, prefer the format
+  // with the widest browser support.
+  const candidates: { format: PosterFormat; ext: string; buffer: Buffer }[] = [
+    { format: 'webp', ext: 'webp', buffer: webp },
+    { format: 'avif', ext: 'avif', buffer: avif },
+    { format: 'jpg', ext: 'jpg', buffer: jpg },
+  ];
+  let winner = candidates[0];
+  for (const candidate of candidates) {
+    if (candidate.buffer.length < winner.buffer.length) winner = candidate;
+  }
+
+  const base = path.join(
+    path.dirname(videoOutputPath),
+    `${path.parse(videoOutputPath).name}-thumb`
+  );
+  // A previous run may have picked another format; keep one poster per video.
+  await Promise.all(
+    POSTER_STALE_EXTENSIONS.map((ext) =>
+      fs.unlink(`${base}.${ext}`).catch(() => undefined)
+    )
+  );
+
+  const posterPath = `${base}.${winner.ext}`;
+  await fs.writeFile(posterPath, winner.buffer);
+  return { path: posterPath, format: winner.format, bytes: winner.buffer.length };
 }
 
 function runFfmpeg(

@@ -99,6 +99,13 @@ export interface VideoItem {
   outputPath?: string;
   error?: string;
   previewUrl?: string;
+  /** Sibling poster written when `savePosterFrame` is on (`{name}-thumb.webp` etc.). */
+  thumbnailPath?: string;
+  /** Measured winner format for the poster frame. */
+  thumbnailFormat?: 'webp' | 'avif' | 'jpg';
+  thumbnailBytes?: number;
+  /** Set when the video was saved but its poster frame could not be written. */
+  thumbnailError?: string;
 }
 
 export interface VideoConfig {
@@ -108,6 +115,11 @@ export interface VideoConfig {
   outputFormat: VideoOutputFormat;
   stripMetadata: boolean;
   muteAudio: boolean;
+  /**
+   * Opt-in: write the first frame as an optimized sibling image
+   * (`{generated-name}-thumb.{webp|avif|jpg}`, smallest measured format).
+   */
+  savePosterFrame?: boolean;
   destinationMode: OutputDestinationMode;
   customFolderPath?: string;
   subfolderName: string;
@@ -125,6 +137,12 @@ export interface VideoProcessResult {
   newHeight?: number;
   durationSec?: number;
   error?: string;
+  /** Sibling poster frame, written only on a successful video output. */
+  thumbnailPath?: string;
+  thumbnailFormat?: 'webp' | 'avif' | 'jpg';
+  thumbnailBytes?: number;
+  /** Video stays saved; only the poster failed. */
+  thumbnailError?: string;
 }
 
 // ---------------------------------------------------------------------------

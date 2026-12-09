@@ -72,6 +72,12 @@ export const VideoInspector: React.FC<VideoInspectorProps> = ({
           },
           { label: 'Metadata', value: config.stripMetadata ? 'Stripped' : 'Kept' },
           {
+            label: 'Poster frame',
+            value: config.savePosterFrame
+              ? 'First frame · smallest of WebP / AVIF / JPEG'
+              : 'Off',
+          },
+          {
             label: 'Destination',
             value:
               config.destinationMode === 'subfolder'
@@ -203,6 +209,19 @@ export const VideoInspector: React.FC<VideoInspectorProps> = ({
 
       <FieldSection
         index="04"
+        title="Poster frame"
+        note="Writes name-thumb.{webp|avif|jpg} next to each video — whichever format measures smallest."
+      >
+        <Checkbox
+          checked={!!config.savePosterFrame}
+          onChange={(checked) => onPatch({ savePosterFrame: checked })}
+          label="Save the first frame as a thumbnail"
+          description="A poster image beside every video output"
+        />
+      </FieldSection>
+
+      <FieldSection
+        index="05"
         title="Save new files to"
         note={
           config.destinationMode === 'custom_folder'

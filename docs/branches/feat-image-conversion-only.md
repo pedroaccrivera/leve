@@ -1,7 +1,7 @@
 # `feat/image-conversion-only` — Conversão pura de imagens (modo Convert)
 
 - **Type:** Feature — conversor de imagens
-- **Status:** In Progress — implementado e verificado, aguardando aprovação de merge
+- **Status:** Merged em `main` (commit `4ac75db`)
 - **Base:** `main` @ `3e23668` (o commit da documentação do poster frame)
 - **Plano:** [docs/plans/image-conversion-only.md](../plans/image-conversion-only.md)
 

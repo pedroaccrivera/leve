@@ -156,4 +156,4 @@ Each feature, fix, or refactor branch has a dedicated documentation file in the 
 | `feat/original-width` | Feature — Largura "Original" (manter dimensões, no lugar do 3840) | Merged | [docs/branches/feat-original-width.md](docs/branches/feat-original-width.md) |
 | `chore/release-1.7.2` | Chore — Release 1.7.2 (Original width + preview fix) | Merged | [docs/branches/chore-release-1.7.2.md](docs/branches/chore-release-1.7.2.md) |
 | `feat/video-poster-frame` | Feature — Primeiro frame do vídeo como thumbnail (opt-in, formato medido) | Merged | [docs/branches/feat-video-poster-frame.md](docs/branches/feat-video-poster-frame.md) |
-| `feat/image-conversion-only` | Feature — Conversão pura de imagens (modo Convert, AVIF como saída) | In Progress | [docs/branches/feat-image-conversion-only.md](docs/branches/feat-image-conversion-only.md) |
+| `feat/image-conversion-only` | Feature — Conversão pura de imagens (modo Convert, AVIF como saída) | Merged | [docs/branches/feat-image-conversion-only.md](docs/branches/feat-image-conversion-only.md) |

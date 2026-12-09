@@ -58,6 +58,7 @@ This document tracks the current architecture, implemented modules, execution fl
 ### 2.4. Tests & Packaging
 - [x] Automated processing test script (`test/testProcessor.js`).
 - [x] Automated favicon/ICO test script (`test/testIcoProcessor.js`).
+- [x] **Video poster frames (opt-in)**: `savePosterFrame` writes `{generated-name}-thumb.{webp|avif|jpg}` beside each saved video; Sharp measures WebP/AVIF/JPEG and keeps the smallest. Covered by `test/testVideoProcessor.js` (Tests 5–11).
 - [x] `electron-builder` configuration in `package.json` for generating installers (.dmg / .zip for macOS, .exe / portable for Windows).
 
 ### 2.5. Favicon Generation Engine (`electron/services/icoProcessor.ts`)
@@ -151,3 +152,4 @@ Each feature, fix, or refactor branch has a dedicated documentation file in the 
 | `fix/original-format-preview` | Fix — Queue preview shows the real output extension for Original | Merged (via `feat/original-width`) | [docs/branches/fix-original-format-preview.md](docs/branches/fix-original-format-preview.md) |
 | `feat/original-width` | Feature — Largura "Original" (manter dimensões, no lugar do 3840) | Merged | [docs/branches/feat-original-width.md](docs/branches/feat-original-width.md) |
 | `chore/release-1.7.2` | Chore — Release 1.7.2 (Original width + preview fix) | Merged | [docs/branches/chore-release-1.7.2.md](docs/branches/chore-release-1.7.2.md) |
+| `feat/video-poster-frame` | Feature — Primeiro frame do vídeo como thumbnail (opt-in, formato medido) | In Progress | [docs/branches/feat-video-poster-frame.md](docs/branches/feat-video-poster-frame.md) |

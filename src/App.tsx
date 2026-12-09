@@ -58,6 +58,7 @@ const DEFAULT_VIDEO_CONFIG: VideoConfig = {
   outputFormat: 'mp4',
   stripMetadata: false,
   muteAudio: false,
+  savePosterFrame: false,
   destinationMode: 'subfolder',
   subfolderName: 'compressed',
   suffix: '-web',
@@ -388,6 +389,10 @@ export const App: React.FC = () => {
                   newSize: result.newSize,
                   newWidth: result.newWidth,
                   newHeight: result.newHeight,
+                  thumbnailPath: result.thumbnailPath,
+                  thumbnailFormat: result.thumbnailFormat,
+                  thumbnailBytes: result.thumbnailBytes,
+                  thumbnailError: result.thumbnailError,
                 }
               : entry
           )
@@ -815,17 +820,27 @@ export const App: React.FC = () => {
 
   /* --------------------------------------------------------- video screen */
   const videoQueueBytes = videoItems.reduce((sum, item) => sum + (item.size || 0), 0);
-  const videoReportRows: ReportRow[] = videoItems.map((item) => ({
-    tone: item.status === 'error' ? 'danger' : item.status === 'skipped' ? 'warning' : 'success',
-    mark: item.status === 'error' ? STATUS_MARKS.failed : item.status === 'skipped' ? STATUS_MARKS.skipped : STATUS_MARKS.saved,
-    label: item.status === 'error' ? 'Failed' : item.status === 'skipped' ? 'Skipped' : 'Saved',
-    name: item.name,
-    lines: [
+  const videoReportRows: ReportRow[] = videoItems.map((item) => {
+    const lines = [
       item.outputPath
         ? `Saved as ${item.outputPath.split('/').slice(-2).join('/')}`
         : item.error || 'Original untouched.',
-    ],
-  }));
+    ];
+    if (item.thumbnailPath) {
+      lines.push(
+        `Poster: ${item.thumbnailPath.split('/').pop()} · ${formatBytes(item.thumbnailBytes ?? 0)}`
+      );
+    } else if (item.thumbnailError) {
+      lines.push('Poster frame failed · video saved.');
+    }
+    return {
+      tone: item.status === 'error' ? 'danger' : item.status === 'skipped' ? 'warning' : 'success',
+      mark: item.status === 'error' ? STATUS_MARKS.failed : item.status === 'skipped' ? STATUS_MARKS.skipped : STATUS_MARKS.saved,
+      label: item.status === 'error' ? 'Failed' : item.status === 'skipped' ? 'Skipped' : 'Saved',
+      name: item.name,
+      lines,
+    };
+  });
 
   const videoFormatLabel =
     videoConfig.outputFormat === 'webm'
@@ -849,7 +864,7 @@ export const App: React.FC = () => {
               value: videoConfig.destinationMode === 'subfolder' ? `${videoConfig.subfolderName}/` : videoConfig.suffix,
             },
           ]}
-          note="Only completed outputs are saved. Your source videos stay in place."
+          note={`Only completed outputs are saved. Your source videos stay in place.${videoConfig.savePosterFrame ? ' Poster frames are not counted in the compression savings.' : ''}`}
           rows={videoReportRows}
         />
       );
@@ -927,7 +942,7 @@ export const App: React.FC = () => {
             </QueueList>
             <OutputBlock
               label="Your output / recipe locked"
-              summary={`${videoFormatLabel} · ${videoConfig.maxWidth} px maximum · ${videoConfig.quality === 'aggressive' ? 'Smallest' : videoConfig.quality === 'light' ? 'Good quality' : 'Balanced'}`}
+              summary={`${videoFormatLabel} · ${videoConfig.maxWidth} px maximum · ${videoConfig.quality === 'aggressive' ? 'Smallest' : videoConfig.quality === 'light' ? 'Good quality' : 'Balanced'}${videoConfig.savePosterFrame ? ' · + poster frame' : ''}`}
               note={`New copies in ${videoConfig.destinationMode === 'subfolder' ? videoConfig.subfolderName : 'the source folder'} next to each source.`}
             />
           </>
@@ -993,8 +1008,8 @@ export const App: React.FC = () => {
             </Button>
             <OutputBlock
               label="Your output"
-              summary={`${videoFormatLabel} · ${videoConfig.quality === 'aggressive' ? 'Smallest' : videoConfig.quality === 'light' ? 'Good quality' : 'Balanced'} · ${videoConfig.muteAudio ? 'Audio muted' : 'Audio kept'}`}
-              note={`New copies in ${videoConfig.destinationMode === 'subfolder' ? videoConfig.subfolderName : 'the source folder'} next to each source.`}
+              summary={`${videoFormatLabel} · ${videoConfig.quality === 'aggressive' ? 'Smallest' : videoConfig.quality === 'light' ? 'Good quality' : 'Balanced'} · ${videoConfig.muteAudio ? 'Audio muted' : 'Audio kept'}${videoConfig.savePosterFrame ? ' · + poster frame' : ''}`}
+              note={`New copies in ${videoConfig.destinationMode === 'subfolder' ? videoConfig.subfolderName : 'the source folder'} next to each source.${videoConfig.savePosterFrame ? ' A first-frame poster is written beside each video.' : ''}`}
             />
           </>
         )}
@@ -1349,6 +1364,10 @@ export const App: React.FC = () => {
               },
               { label: 'Output format', value: videoFormatLabel },
               { label: 'Metadata', value: videoConfig.stripMetadata ? 'Stripped' : 'Kept' },
+              {
+                label: 'Poster frame',
+                value: videoConfig.savePosterFrame ? 'First frame · smallest of WebP / AVIF / JPEG' : 'Off',
+              },
               { label: 'Destination', value: `Subfolder · ${videoConfig.subfolderName}/` },
             ]
           : [
@@ -1422,6 +1441,10 @@ export const App: React.FC = () => {
               },
               { label: 'Output format', value: videoFormatLabel },
               { label: 'Metadata', value: videoConfig.stripMetadata ? 'Removed · original audio kept' : 'Kept' },
+              {
+                label: 'Poster frame',
+                value: videoConfig.savePosterFrame ? 'First frame · smallest of WebP / AVIF / JPEG' : 'Off',
+              },
               { label: 'Destination', value: `Subfolder · ${videoConfig.subfolderName}/` },
             ]}
             callout="Originals stay untouched."

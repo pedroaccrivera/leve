@@ -1,7 +1,7 @@
 # `feat/video-poster-frame` — Primeiro frame do vídeo como thumbnail (opt-in)
 
 - **Type:** Feature — conversor de vídeos
-- **Status:** In Progress — implementado e verificado, aguardando merge
+- **Status:** Merged em `main` (commit `66971bc`)
 - **Base:** `main` @ `8e9a723` (o commit do plano)
 - **Plano:** [docs/plans/video-poster-frame.md](../plans/video-poster-frame.md)
 

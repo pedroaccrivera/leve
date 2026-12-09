@@ -152,4 +152,4 @@ Each feature, fix, or refactor branch has a dedicated documentation file in the 
 | `fix/original-format-preview` | Fix — Queue preview shows the real output extension for Original | Merged (via `feat/original-width`) | [docs/branches/fix-original-format-preview.md](docs/branches/fix-original-format-preview.md) |
 | `feat/original-width` | Feature — Largura "Original" (manter dimensões, no lugar do 3840) | Merged | [docs/branches/feat-original-width.md](docs/branches/feat-original-width.md) |
 | `chore/release-1.7.2` | Chore — Release 1.7.2 (Original width + preview fix) | Merged | [docs/branches/chore-release-1.7.2.md](docs/branches/chore-release-1.7.2.md) |
-| `feat/video-poster-frame` | Feature — Primeiro frame do vídeo como thumbnail (opt-in, formato medido) | In Progress | [docs/branches/feat-video-poster-frame.md](docs/branches/feat-video-poster-frame.md) |
+| `feat/video-poster-frame` | Feature — Primeiro frame do vídeo como thumbnail (opt-in, formato medido) | Merged | [docs/branches/feat-video-poster-frame.md](docs/branches/feat-video-poster-frame.md) |

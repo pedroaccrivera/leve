@@ -157,4 +157,4 @@ Each feature, fix, or refactor branch has a dedicated documentation file in the 
 | `chore/release-1.7.2` | Chore — Release 1.7.2 (Original width + preview fix) | Merged | [docs/branches/chore-release-1.7.2.md](docs/branches/chore-release-1.7.2.md) |
 | `feat/video-poster-frame` | Feature — Primeiro frame do vídeo como thumbnail (opt-in, formato medido) | Merged | [docs/branches/feat-video-poster-frame.md](docs/branches/feat-video-poster-frame.md) |
 | `feat/image-conversion-only` | Feature — Conversão pura de imagens (modo Convert, AVIF como saída) | Merged | [docs/branches/feat-image-conversion-only.md](docs/branches/feat-image-conversion-only.md) |
-| `feat/taller-window` | Feature — Janela de 860 px (receitas cabem sem rolagem) | In Progress | [docs/branches/feat-taller-window.md](docs/branches/feat-taller-window.md) |
+| `feat/taller-window` | Feature — Janela de 860 px (receitas cabem sem rolagem) | Merged | [docs/branches/feat-taller-window.md](docs/branches/feat-taller-window.md) |

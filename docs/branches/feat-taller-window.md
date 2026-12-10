@@ -1,7 +1,7 @@
 # `feat/taller-window` — Janela de 860 px para a receita caber sem rolagem
 
 - **Type:** Feature — geometria da janela
-- **Status:** In Progress — implementado e verificado, aguardando aprovação de merge
+- **Status:** Merged em `main` (commit `60832c2`)
 - **Base:** `main` @ `d77af76`
 - **Pedido:** "o app agora tem muito conteúdo e a sidebar tem uma barra de rolagem. aumente a altura
   do app para caber tudo."

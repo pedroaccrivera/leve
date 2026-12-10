@@ -151,8 +151,8 @@
 
 /* ---------------------------------------------------------------------------
  * Density tiers (window height)
- *   tall    ≥ 880 px — the design as drawn
- *   compact 760–879 — 800 px default window: tighter rhythm, notes → tooltip
+ *   tall    ≥ 1000 px — the design as drawn, with the roomiest rhythm
+ *   compact 760–999 — 860 px app window: tighter rhythm, notes → tooltip
  *   short   ≤ 759 — 720p: controls drop to 40 px and everything tightens again
  * ------------------------------------------------------------------------ */
 @media (max-height: 999px) {

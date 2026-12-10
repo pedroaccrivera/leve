@@ -52,6 +52,7 @@ On `main` @ `d2f7de9` before the bump:
 | Commit | Message |
 | :-- | :-- |
 | `d2f7de9` | `docs: mark feat/taller-window as merged` (`main`) |
+| `6adf758` | `chore: merge chore/release-1.8.0 into main` |
 | _(bump commit)_ | `chore(release): bump version to 1.8.0` |
 | _(docs commit)_ | `docs: record the release-1.8.0 branch` |
 

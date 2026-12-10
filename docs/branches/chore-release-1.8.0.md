@@ -58,14 +58,30 @@ On `main` @ `d2f7de9` before the bump:
 
 ## Release record
 
-- **Tag:** `v1.8.0`
-- **Release:** <https://github.com/pedroaccrivera/leve/releases/tag/v1.8.0>
-- **CI run:** pending (recorded after the tag push)
-- **Assets (expected):**
+- **Tag:** `v1.8.0` @ `5f4c00f` · `main` @ `5f4c00f`
+- **Release:** <https://github.com/pedroaccrivera/leve/releases/tag/v1.8.0> (public, 4 assets)
+- **CI run** [`48599891364`](https://github.com/pedroaccrivera/leve/actions/runs/48599891364): **partial** —
+  `leve-win-x64` succeeded in 2m5s and published the two Windows assets; `leve-mac-arm64` packaged
+  the app but failed in **Upload to GitHub Release** with a transient API error
+  (`⚠️ Unexpected error fetching GitHub release for tag refs/tags/v1.8.0: HttpError`), the known race
+  of both matrix jobs creating/fetching the same release concurrently. The run cannot be retried
+  because GitHub left the mac job stuck in `in_progress`.
+- **Recovery:** the mac assets were built locally from the same tag commit (`5f4c00f`) in a clean
+  APFS directory (`/tmp/leve-build`, outside the Google Drive folder — Drive xattrs make
+  `codesign --verify` fail with "resource fork, Finder information, or similar detritus not
+  allowed"), ad-hoc signed by the normal `afterPack` hook, verified with
+  `codesign --verify --deep --strict` (OK), and uploaded to the same release with
+  `gh release upload`.
 
-| Asset | Origin |
-| :-- | :-- |
-| `leve-1.8.0-mac-arm64.dmg` | CI |
-| `leve-1.8.0-mac-arm64.zip` | CI |
-| `leve-1.8.0-win-x64.exe` | CI |
-| `leve-1.8.0-win-x64-portable.exe` | CI |
+| Asset | Size | Origin |
+| :-- | --: | :-- |
+| `leve-1.8.0-mac-arm64.dmg` | 152,325,991 B | local build of `5f4c00f` · sha256 `c74d8a27…a6b562` |
+| `leve-1.8.0-mac-arm64.zip` | 147,152,742 B | local build of `5f4c00f` · sha256 `228e2f20…651d2` |
+| `leve-1.8.0-win-x64.exe` | 127,636,486 B | CI |
+| `leve-1.8.0-win-x64-portable.exe` | 127,486,700 B | CI |
+
+- **Follow-up candidate:** harden the release workflow against the concurrent upload race (create the
+  release in a separate job before the matrix, or retry the upload), so a transient `HttpError` never
+  leaves a release with a missing platform.
+- **No cask bump**: the Homebrew tap is archived (read-only) after `1.6.7`; GitHub Releases is the
+  only distribution channel.

@@ -132,11 +132,13 @@ async function createWindow() {
   // designed artwork first so there is no flash of the previous colour.
   void applyToneShift(0);
 
-  // Open at the design window (1280 × 800) but never larger than the screen's
-  // work area, so the app never has to be resized just to be usable.
+  // Open at the app window (1280 × 860) but never larger than the screen's
+  // work area, so the app never has to be resized just to be usable. 860 px is
+  // the measured height where the inspector and workspace stop scrolling with
+  // the current recipes; shorter screens clamp and scroll again.
   const workArea = screen.getPrimaryDisplay().workAreaSize;
   const width = Math.min(1280, workArea.width);
-  const height = Math.min(800, workArea.height);
+  const height = Math.min(860, workArea.height);
 
   win = new BrowserWindow({
     title: 'leve — 100% Local Image Resizer & Compressor',

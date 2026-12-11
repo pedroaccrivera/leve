@@ -160,3 +160,4 @@ Each feature, fix, or refactor branch has a dedicated documentation file in the 
 | `feat/taller-window` | Feature — Janela de 860 px (receitas cabem sem rolagem) | Merged | [docs/branches/feat-taller-window.md](docs/branches/feat-taller-window.md) |
 | `chore/release-1.8.0` | Chore — Release 1.8.0 (Convert + AVIF, janela 860) | Merged | [docs/branches/chore-release-1.8.0.md](docs/branches/chore-release-1.8.0.md) |
 | `feat/poster-jpeg-only` | Feature — Poster frame sempre JPEG (compatível com qualquer CMS) | Merged | [docs/branches/feat-poster-jpeg-only.md](docs/branches/feat-poster-jpeg-only.md) |
+| `chore/release-1.8.1` | Chore — Release 1.8.1 (poster frame sempre JPEG) | In Progress | [docs/branches/chore-release-1.8.1.md](docs/branches/chore-release-1.8.1.md) |

@@ -61,5 +61,6 @@ Fora de escopo: escolha de qualidade/offset do frame, PNG opcional, posters para
 
 | Commit | Message |
 | :-- | :-- |
-| _(impl)_ | `feat(video): always write poster frames as JPEG` |
-| _(docs)_ | `docs: record the poster-jpeg-only branch` |
+| `3ee97b1` | `feat(video): always write poster frames as JPEG` |
+| `7e842eb` | `docs: record the poster-jpeg-only branch` |
+| `9b65782` | `feat: merge feat/poster-jpeg-only into main` |

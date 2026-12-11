@@ -1102,7 +1102,7 @@ export const App: React.FC = () => {
             <OutputBlock
               label="Your output"
               summary={`${videoFormatLabel} · ${videoConfig.quality === 'aggressive' ? 'Smallest' : videoConfig.quality === 'light' ? 'Good quality' : 'Balanced'} · ${videoConfig.muteAudio ? 'Audio muted' : 'Audio kept'}${videoConfig.savePosterFrame ? ' · + poster frame' : ''}`}
-              note={`New copies in ${videoConfig.destinationMode === 'subfolder' ? videoConfig.subfolderName : 'the source folder'} next to each source.${videoConfig.savePosterFrame ? ' A first-frame poster is written beside each video.' : ''}`}
+              note={`New copies in ${videoConfig.destinationMode === 'subfolder' ? videoConfig.subfolderName : 'the source folder'} next to each source.${videoConfig.savePosterFrame ? ' A first-frame JPEG poster is written beside each video.' : ''}`}
             />
           </>
         )}
@@ -1507,7 +1507,7 @@ export const App: React.FC = () => {
               { label: 'Metadata', value: videoConfig.stripMetadata ? 'Stripped' : 'Kept' },
               {
                 label: 'Poster frame',
-                value: videoConfig.savePosterFrame ? 'First frame · smallest of WebP / AVIF / JPEG' : 'Off',
+                value: videoConfig.savePosterFrame ? 'First frame · JPEG' : 'Off',
               },
               { label: 'Destination', value: `Subfolder · ${videoConfig.subfolderName}/` },
             ]
@@ -1561,7 +1561,7 @@ export const App: React.FC = () => {
               { label: 'Metadata', value: videoConfig.stripMetadata ? 'Removed · original audio kept' : 'Kept' },
               {
                 label: 'Poster frame',
-                value: videoConfig.savePosterFrame ? 'First frame · smallest of WebP / AVIF / JPEG' : 'Off',
+                value: videoConfig.savePosterFrame ? 'First frame · JPEG' : 'Off',
               },
               { label: 'Destination', value: `Subfolder · ${videoConfig.subfolderName}/` },
             ]}

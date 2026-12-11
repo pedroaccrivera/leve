@@ -249,14 +249,14 @@ export async function processSingleVideo(
 }
 
 /* ---------------------------------------------------------------------------
- * Poster frame (feat/video-poster-frame)
+ * Poster frame (feat/video-poster-frame, feat/poster-jpeg-only)
  *
  * Opt-in sibling image with the first frame of the *generated* video. The
- * frame is decoded once by ffmpeg and encoded by Sharp in three web formats;
- * the smallest measured file wins, so the recipe never has to guess.
+ * frame is decoded once by ffmpeg and written as JPEG only: CMS uploads often
+ * reject WebP/AVIF, and a poster that the site cannot ingest is useless.
  * ------------------------------------------------------------------------ */
 
-export type PosterFormat = 'webp' | 'avif' | 'jpg';
+export type PosterFormat = 'jpg';
 
 export interface PosterFrameResult {
   path: string;
@@ -302,7 +302,7 @@ function extractFirstFramePng(videoPath: string): Promise<Buffer> {
 }
 
 /**
- * Writes `{generated-name}-thumb.{webp|avif|jpg}` next to `videoOutputPath`.
+ * Writes `{generated-name}-thumb.jpg` next to `videoOutputPath`.
  *
  * The frame already has the final video width (the encoder's
  * `scale=min(iw,MAX):-2` guarantees ≤ maxWidth and even dimensions), so there
@@ -310,40 +310,24 @@ function extractFirstFramePng(videoPath: string): Promise<Buffer> {
  */
 export async function writePosterFrame(videoOutputPath: string): Promise<PosterFrameResult> {
   const frame = await extractFirstFramePng(videoOutputPath);
-  const image = sharp(frame, { failOnError: false });
-
-  const [webp, avif, jpg] = await Promise.all([
-    image.clone().webp({ quality: 82, effort: 4 }).toBuffer(),
-    image.clone().avif({ quality: 50, effort: 4 }).toBuffer(),
-    image.clone().jpeg({ quality: 82, mozjpeg: true, progressive: true }).toBuffer(),
-  ]);
-
-  // Candidate order is also the tie-break: on equal bytes, prefer the format
-  // with the widest browser support.
-  const candidates: { format: PosterFormat; ext: string; buffer: Buffer }[] = [
-    { format: 'webp', ext: 'webp', buffer: webp },
-    { format: 'avif', ext: 'avif', buffer: avif },
-    { format: 'jpg', ext: 'jpg', buffer: jpg },
-  ];
-  let winner = candidates[0];
-  for (const candidate of candidates) {
-    if (candidate.buffer.length < winner.buffer.length) winner = candidate;
-  }
+  const buffer = await sharp(frame, { failOnError: false })
+    .jpeg({ quality: 82, mozjpeg: true, progressive: true })
+    .toBuffer();
 
   const base = path.join(
     path.dirname(videoOutputPath),
     `${path.parse(videoOutputPath).name}-thumb`
   );
-  // A previous run may have picked another format; keep one poster per video.
+  // Older builds could pick WebP/AVIF/PNG; keep exactly one poster per video.
   await Promise.all(
     POSTER_STALE_EXTENSIONS.map((ext) =>
       fs.unlink(`${base}.${ext}`).catch(() => undefined)
     )
   );
 
-  const posterPath = `${base}.${winner.ext}`;
-  await fs.writeFile(posterPath, winner.buffer);
-  return { path: posterPath, format: winner.format, bytes: winner.buffer.length };
+  const posterPath = `${base}.jpg`;
+  await fs.writeFile(posterPath, buffer);
+  return { path: posterPath, format: 'jpg', bytes: buffer.length };
 }
 
 function runFfmpeg(

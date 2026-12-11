@@ -2,6 +2,10 @@
 
 > **Status:** aprovado (com o ajuste de tamanho do usuário) e implementado na branch
 > `feat/video-poster-frame` — ver [docs/branches/feat-video-poster-frame.md](../branches/feat-video-poster-frame.md).
+>
+> **Atualização (11/12/2026):** o poster passou a ser **sempre JPEG** (`-thumb.jpg`), para que
+> qualquer CMS aceite o arquivo. A seleção do menor entre WebP/AVIF/JPEG descrita abaixo é
+> histórica — ver [docs/branches/feat-poster-jpeg-only.md](../branches/feat-poster-jpeg-only.md).
 
 ## 1. Pedido
 

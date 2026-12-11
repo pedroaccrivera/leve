@@ -45,7 +45,7 @@ On `main` @ `7b7d753` before the bump:
 | `7b7d753` | `docs: mark feat/poster-jpeg-only as merged` (`main`) |
 | _(bump commit)_ | `chore(release): bump version to 1.8.1` |
 | _(docs commit)_ | `docs: record the release-1.8.1 branch` |
-| _(merge commit)_ | `chore: merge chore/release-1.8.1 into main` |
+| `62d186b` | `chore: merge chore/release-1.8.1 into main` |
 
 ## Release record
 

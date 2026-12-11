@@ -49,8 +49,22 @@ On `main` @ `7b7d753` before the bump:
 
 ## Release record
 
-- **Tag:** `v1.8.1`
-- **Release:** pending
-- **CI run:** pending
-- **Assets (expected):** `leve-1.8.1-mac-arm64.dmg`, `leve-1.8.1-mac-arm64.zip`,
-  `leve-1.8.1-win-x64.exe`, `leve-1.8.1-win-x64-portable.exe`.
+- **Tag:** `v1.8.1` @ `e38ade3` · `main` @ `e38ade3`
+- **Release:** <https://github.com/pedroaccrivera/leve/releases/tag/v1.8.1> (public, 4 assets)
+- **CI run** [`48804839177`](https://github.com/pedroaccrivera/leve/actions/runs/48804839177): **all green** —
+  `leve-win-x64` in 1m50s, `leve-mac-arm64` in 1m55s, both uploading to the same release without the
+  `HttpError` race that hit `v1.8.0`. Only annotation: the Node.js 20 deprecation warning on
+  `actions/checkout@v4` / `actions/setup-node@v4` / `softprops/action-gh-release@v2`.
+- **Post-release checks** on the CI artifacts: DMG `hdiutil verify` VALID; ZIP `unzip -t` clean;
+  `codesign --verify --deep --strict` OK on the app extracted from the ZIP; `CFBundleShortVersionString`
+  reads `1.8.1`.
+
+| Asset | Size | sha256 (mac) |
+| :-- | --: | :-- |
+| `leve-1.8.1-mac-arm64.dmg` | 152,416,885 B | `d3a32e4e…31f29a2c` |
+| `leve-1.8.1-mac-arm64.zip` | 147,265,241 B | `3ad238ac…80e98de` |
+| `leve-1.8.1-win-x64.exe` | 127,636,305 B | — |
+| `leve-1.8.1-win-x64-portable.exe` | 127,486,540 B | — |
+
+- **No cask bump**: the Homebrew tap is archived (read-only) after `1.6.7`; GitHub Releases is the
+  only distribution channel.

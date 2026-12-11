@@ -165,30 +165,15 @@ function extractFirstFramePng(videoPath) {
   });
 }
 
-function encodeCandidates(frame) {
-  const image = sharp(frame, { failOnError: false });
-  return Promise.all([
-    image.clone().webp({ quality: 82, effort: 4 }).toBuffer(),
-    image.clone().avif({ quality: 50, effort: 4 }).toBuffer(),
-    image.clone().jpeg({ quality: 82, mozjpeg: true, progressive: true }).toBuffer(),
-  ]).then(([webp, avif, jpg]) => [
-    { format: 'webp', ext: 'webp', buffer: webp },
-    { format: 'avif', ext: 'avif', buffer: avif },
-    { format: 'jpg', ext: 'jpg', buffer: jpg },
-  ]);
-}
-
-function pickSmallest(candidates) {
-  let winner = candidates[0];
-  for (const candidate of candidates) {
-    if (candidate.buffer.length < winner.buffer.length) winner = candidate;
-  }
-  return winner;
+function encodeJpeg(frame) {
+  return sharp(frame, { failOnError: false })
+    .jpeg({ quality: 82, mozjpeg: true, progressive: true })
+    .toBuffer();
 }
 
 async function writePosterFrame(videoOutputPath) {
   const frame = await extractFirstFramePng(videoOutputPath);
-  const winner = pickSmallest(await encodeCandidates(frame));
+  const buffer = await encodeJpeg(frame);
   const base = path.join(
     path.dirname(videoOutputPath),
     `${path.parse(videoOutputPath).name}-thumb`
@@ -198,9 +183,9 @@ async function writePosterFrame(videoOutputPath) {
       fs.unlink(`${base}.${ext}`).catch(() => undefined)
     )
   );
-  const posterPath = `${base}.${winner.ext}`;
-  await fs.writeFile(posterPath, winner.buffer);
-  return { path: posterPath, format: winner.format, bytes: winner.buffer.length };
+  const posterPath = `${base}.jpg`;
+  await fs.writeFile(posterPath, buffer);
+  return { path: posterPath, format: 'jpg', bytes: buffer.length };
 }
 
 async function thumbFiles(dir) {
@@ -326,8 +311,11 @@ async function runTest() {
   }
   console.log(`✓ Refused to enlarge ${(tinyStat.size / 1024).toFixed(1)} KB file (output discarded, skipped=true)`);
 
-  // Test 5: poster frame opt-in, naming, dimensions and measured format
+  // Test 5: poster frame opt-in, naming, dimensions and JPEG output
   console.log('\n[Test 5] Poster frame opt-in (suffix mode)...');
+  // Legacy builds could leave a WebP/AVIF poster; the new run must replace it.
+  const stalePoster = path.join(testDir, 'source_sample-poster-thumb.webp');
+  await fs.writeFile(stalePoster, 'stale');
   const res5 = await processVideo(item, {
     maxWidth: 640,
     withoutEnlargement: true,
@@ -343,8 +331,8 @@ async function runTest() {
   if (!res5.success || !res5.thumbnailPath || !res5.thumbnailFormat) {
     throw new Error(`Expected a poster frame, got ${JSON.stringify(res5)}`);
   }
-  if (!res5.thumbnailPath.endsWith(`-poster-thumb.${res5.thumbnailFormat}`)) {
-    throw new Error(`Unexpected poster name: ${res5.thumbnailPath}`);
+  if (!res5.thumbnailPath.endsWith('-poster-thumb.jpg') || res5.thumbnailFormat !== 'jpg') {
+    throw new Error(`Unexpected poster name/format: ${res5.thumbnailPath} (${res5.thumbnailFormat})`);
   }
   if (path.dirname(res5.thumbnailPath) !== path.dirname(res5.outputPath)) {
     throw new Error('Poster is not a sibling of the video');
@@ -353,22 +341,25 @@ async function runTest() {
   if (posterStat.size !== res5.thumbnailBytes || posterStat.size === 0) {
     throw new Error(`Poster bytes mismatch: ${posterStat.size} vs ${res5.thumbnailBytes}`);
   }
+  if (await fs.stat(stalePoster).then(() => true, () => false)) {
+    throw new Error('Stale WebP poster from an older run was not removed');
+  }
   const posterMeta = await sharp(res5.thumbnailPath).metadata();
   if (posterMeta.width !== res5.newWidth || posterMeta.height !== res5.newHeight) {
     throw new Error(
       `Poster dimensions ${posterMeta.width}x${posterMeta.height} != video ${res5.newWidth}x${res5.newHeight}`
     );
   }
-  // The format must be the measured winner, not a hard-coded extension.
-  const frame5 = await extractFirstFramePng(res5.outputPath);
-  const winner5 = pickSmallest(await encodeCandidates(frame5));
-  if (winner5.format !== res5.thumbnailFormat || winner5.buffer.length !== res5.thumbnailBytes) {
-    throw new Error(
-      `Expected measured winner ${winner5.format} (${winner5.buffer.length} B), got ${res5.thumbnailFormat} (${res5.thumbnailBytes} B)`
-    );
+  // The poster is always JPEG: CMS uploads routinely reject WebP/AVIF.
+  if (posterMeta.format !== 'jpeg') {
+    throw new Error(`Expected a JPEG poster, got ${posterMeta.format}`);
+  }
+  const posterBuf = await fs.readFile(res5.thumbnailPath);
+  if (posterBuf[0] !== 0xff || posterBuf[1] !== 0xd8 || posterBuf[2] !== 0xff) {
+    throw new Error('Poster is missing the JPEG SOI marker');
   }
   console.log(
-    `✓ ${path.basename(res5.thumbnailPath)} · ${res5.thumbnailFormat} won against WebP/AVIF/JPEG · ${(posterStat.size / 1024).toFixed(1)} KB · ${posterMeta.width}x${posterMeta.height}`
+    `✓ ${path.basename(res5.thumbnailPath)} · always JPEG · ${(posterStat.size / 1024).toFixed(1)} KB · ${posterMeta.width}x${posterMeta.height}`
   );
 
   // Test 6: opt-out writes no poster

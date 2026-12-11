@@ -274,8 +274,8 @@ export function fixtureState(name: string): FixtureState | null {
             ...video(1, 'video-01.mp4', 1920, 1080, 48 * 1024 * 1024, 'done'),
             outputPath: '/Users/you/Movies/compressed/video-01.mp4',
             newSize: 18 * 1024 * 1024,
-            thumbnailPath: '/Users/you/Movies/compressed/video-01-thumb.webp',
-            thumbnailFormat: 'webp',
+            thumbnailPath: '/Users/you/Movies/compressed/video-01-thumb.jpg',
+            thumbnailFormat: 'jpg',
             thumbnailBytes: 86 * 1024,
           },
           {

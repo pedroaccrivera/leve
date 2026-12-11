@@ -74,7 +74,7 @@ export const VideoInspector: React.FC<VideoInspectorProps> = ({
           {
             label: 'Poster frame',
             value: config.savePosterFrame
-              ? 'First frame · smallest of WebP / AVIF / JPEG'
+              ? 'First frame · JPEG'
               : 'Off',
           },
           {
@@ -210,7 +210,7 @@ export const VideoInspector: React.FC<VideoInspectorProps> = ({
       <FieldSection
         index="04"
         title="Poster frame"
-        note="Writes name-thumb.{webp|avif|jpg} next to each video — whichever format measures smallest."
+        note="Writes name-thumb.jpg next to each video — JPEG so any CMS can use it."
       >
         <Checkbox
           checked={!!config.savePosterFrame}
